@@ -1,0 +1,10 @@
+with-expecter: true
+dir: "test/mocks"
+mockname: "Mock{{.InterfaceName}}"
+outpkg: mocks
+filename: "{{.MockName}}.go"
+structname: "{{.MockName}}"
+all: true
+recursive: true
+inpackage: false
+testonly: false

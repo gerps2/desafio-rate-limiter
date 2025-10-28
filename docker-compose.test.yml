@@ -1,0 +1,77 @@
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: rate-limiter-redis-test
+    ports:
+      - "6379:6379"
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: rate-limiter-api-test
+    ports:
+      - "8080:8080"
+    environment:
+      - PORT=8080
+      - HOST=0.0.0.0
+      - ENV=test
+      - RATE_LIMITER_STORAGE=redis
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - RATE_LIMITER_ALGORITHM=fixed_window
+      - RATE_LIMIT_IP=5
+      - RATE_LIMIT_TOKEN_DEFAULT=10
+      - RATE_LIMIT_TOKEN_PREMIUM_TOKEN_123=20
+      - RATE_LIMIT_TOKEN_STANDARD_TOKEN_456=10
+      - RATE_LIMIT_TOKEN_BASIC_TOKEN_789=5
+      - RATE_LIMIT_BLOCK_DURATION=10
+      - RATE_LIMITER_METRICS_ENABLED=true
+      - RATE_LIMITER_HEADERS_ENABLED=true
+    depends_on:
+      - redis
+
+  k6-basic:
+    image: grafana/k6:latest
+    container_name: rate-limiter-k6-basic
+    volumes:
+      - ./test/load:/scripts
+    command: run /scripts/basic_load.js
+    depends_on:
+      - api
+    environment:
+      - BASE_URL=http://api:8080
+
+  k6-token:
+    image: grafana/k6:latest
+    container_name: rate-limiter-k6-token
+    volumes:
+      - ./test/load:/scripts
+    command: run /scripts/token_load.js
+    depends_on:
+      - api
+    environment:
+      - BASE_URL=http://api:8080
+
+  k6-burst:
+    image: grafana/k6:latest
+    container_name: rate-limiter-k6-burst
+    volumes:
+      - ./test/load:/scripts
+    command: run /scripts/burst_test.js
+    depends_on:
+      - api
+    environment:
+      - BASE_URL=http://api:8080
+
+  k6-ban:
+    image: grafana/k6:latest
+    container_name: rate-limiter-k6-ban
+    volumes:
+      - ./test/load:/scripts
+    command: run /scripts/ban_recovery.js
+    depends_on:
+      - api
+    environment:
+      - BASE_URL=http://api:8080
+      - BLOCK_DURATION=10

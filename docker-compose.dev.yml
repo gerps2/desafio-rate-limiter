@@ -1,0 +1,49 @@
+version: '3.8'
+
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: rate-limiter-redis-dev
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data-dev:/data
+
+  redis-commander:
+    image: rediscommander/redis-commander:latest
+    container_name: rate-limiter-redis-commander
+    environment:
+      - REDIS_HOSTS=local:redis:6379
+    ports:
+      - "8081:8081"
+    depends_on:
+      - redis
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: rate-limiter-api-dev
+    ports:
+      - "8080:8080"
+    environment:
+      - PORT=8080
+      - HOST=0.0.0.0
+      - ENV=development
+      - RATE_LIMITER_STORAGE=redis
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - RATE_LIMITER_ALGORITHM=sliding_window
+      - RATE_LIMIT_IP=10
+      - RATE_LIMIT_TOKEN_DEFAULT=100
+      - RATE_LIMIT_BLOCK_DURATION=300
+      - RATE_LIMITER_METRICS_ENABLED=true
+      - RATE_LIMITER_HEADERS_ENABLED=true
+    depends_on:
+      - redis
+    volumes:
+      - .:/app
+    restart: unless-stopped
+
+volumes:
+  redis-data-dev:

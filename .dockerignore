@@ -1,0 +1,40 @@
+# Git
+.git/
+.gitignore
+
+# Documentation
+README.md
+*.md
+docs/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Test files
+*_test.go
+test/
+coverage.out
+coverage.html
+
+# Build artifacts
+bin/
+dist/
+tmp/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Plan
+plan/
+
+# CI/CD
+.github/

@@ -1,0 +1,458 @@
+###############################################################################
+# Rate Limiter - Task Manager API
+# Arquivo de testes HTTP para produção (localhost:8080)
+###############################################################################
+
+@baseUrl = http://localhost:8080
+@contentType = application/json
+
+###############################################################################
+# HEALTH & METRICS
+###############################################################################
+
+### Health Check
+GET {{baseUrl}}/health
+
+### Metrics (Prometheus)
+GET {{baseUrl}}/metrics
+
+###############################################################################
+# USERS - CRUD Operations
+###############################################################################
+
+### Create User 1
+POST {{baseUrl}}/users
+Content-Type: {{contentType}}
+
+{
+  "name": "João Silva",
+  "email": "joao.silva@example.com"
+}
+
+### Create User 2
+POST {{baseUrl}}/users
+Content-Type: {{contentType}}
+
+{
+  "name": "Maria Santos",
+  "email": "maria.santos@example.com"
+}
+
+### Create User 3
+POST {{baseUrl}}/users
+Content-Type: {{contentType}}
+
+{
+  "name": "Pedro Oliveira",
+  "email": "pedro.oliveira@example.com"
+}
+
+### List All Users
+GET {{baseUrl}}/users
+
+### Get User by ID (replace with actual ID from create response)
+GET {{baseUrl}}/users/550e8400-e29b-41d4-a716-446655440000
+
+### Update User
+PUT {{baseUrl}}/users/550e8400-e29b-41d4-a716-446655440000
+Content-Type: {{contentType}}
+
+{
+  "name": "João Silva Santos",
+  "email": "joao.santos@example.com"
+}
+
+### Delete User
+DELETE {{baseUrl}}/users/550e8400-e29b-41d4-a716-446655440000
+
+###############################################################################
+# PROJECTS - CRUD Operations
+###############################################################################
+
+### Create Project 1
+POST {{baseUrl}}/projects
+Content-Type: {{contentType}}
+
+{
+  "name": "Rate Limiter API",
+  "description": "Sistema de rate limiting em Go",
+  "owner_id": "550e8400-e29b-41d4-a716-446655440000"
+}
+
+### Create Project 2
+POST {{baseUrl}}/projects
+Content-Type: {{contentType}}
+
+{
+  "name": "Task Manager",
+  "description": "Sistema de gerenciamento de tarefas",
+  "owner_id": "550e8400-e29b-41d4-a716-446655440000"
+}
+
+### List All Projects
+GET {{baseUrl}}/projects
+
+### Get Project by ID (replace with actual ID)
+GET {{baseUrl}}/projects/660e8400-e29b-41d4-a716-446655440000
+
+### Update Project
+PUT {{baseUrl}}/projects/660e8400-e29b-41d4-a716-446655440000
+Content-Type: {{contentType}}
+
+{
+  "name": "Rate Limiter API v2",
+  "description": "Sistema avançado de rate limiting em Go",
+  "owner_id": "550e8400-e29b-41d4-a716-446655440000"
+}
+
+### Delete Project
+DELETE {{baseUrl}}/projects/660e8400-e29b-41d4-a716-446655440000
+
+###############################################################################
+# TASKS - CRUD Operations
+###############################################################################
+
+### Create Task 1
+POST {{baseUrl}}/tasks
+Content-Type: {{contentType}}
+
+{
+  "title": "Implementar algoritmo Sliding Window",
+  "description": "Criar implementação do algoritmo de janela deslizante",
+  "project_id": "660e8400-e29b-41d4-a716-446655440000",
+  "assignee_id": "550e8400-e29b-41d4-a716-446655440000",
+  "status": "todo"
+}
+
+### Create Task 2
+POST {{baseUrl}}/tasks
+Content-Type: {{contentType}}
+
+{
+  "title": "Adicionar testes de integração",
+  "description": "Criar testes de integração para o middleware",
+  "project_id": "660e8400-e29b-41d4-a716-446655440000",
+  "assignee_id": "550e8400-e29b-41d4-a716-446655440000",
+  "status": "in_progress"
+}
+
+### Create Task 3
+POST {{baseUrl}}/tasks
+Content-Type: {{contentType}}
+
+{
+  "title": "Documentar API",
+  "description": "Criar documentação completa da API",
+  "project_id": "660e8400-e29b-41d4-a716-446655440000",
+  "assignee_id": "550e8400-e29b-41d4-a716-446655440000",
+  "status": "done"
+}
+
+### List All Tasks
+GET {{baseUrl}}/tasks
+
+### Get Task by ID (replace with actual ID)
+GET {{baseUrl}}/tasks/770e8400-e29b-41d4-a716-446655440000
+
+### Update Task (Full)
+PUT {{baseUrl}}/tasks/770e8400-e29b-41d4-a716-446655440000
+Content-Type: {{contentType}}
+
+{
+  "title": "Implementar algoritmo Sliding Window - Atualizado",
+  "description": "Criar implementação completa do algoritmo de janela deslizante com testes",
+  "project_id": "660e8400-e29b-41d4-a716-446655440000",
+  "assignee_id": "550e8400-e29b-41d4-a716-446655440000",
+  "status": "in_progress"
+}
+
+### Update Task Status (Partial)
+PATCH {{baseUrl}}/tasks/770e8400-e29b-41d4-a716-446655440000/status
+Content-Type: {{contentType}}
+
+{
+  "status": "done"
+}
+
+### Delete Task
+DELETE {{baseUrl}}/tasks/770e8400-e29b-41d4-a716-446655440000
+
+###############################################################################
+# RATE LIMITING TESTS - IP Based (Default: 10 req/s)
+###############################################################################
+
+### Test 1: Single Request (Should Pass)
+GET {{baseUrl}}/users
+
+### Test 2: Burst of 5 Requests (Should Pass)
+GET {{baseUrl}}/users
+###
+GET {{baseUrl}}/users
+###
+GET {{baseUrl}}/users
+###
+GET {{baseUrl}}/users
+###
+GET {{baseUrl}}/users
+
+### Test 3: Burst of 10 Requests (Should Pass, reaching limit)
+GET {{baseUrl}}/users
+###
+GET {{baseUrl}}/users
+###
+GET {{baseUrl}}/users
+###
+GET {{baseUrl}}/users
+###
+GET {{baseUrl}}/users
+###
+GET {{baseUrl}}/users
+###
+GET {{baseUrl}}/users
+###
+GET {{baseUrl}}/users
+###
+GET {{baseUrl}}/users
+###
+GET {{baseUrl}}/users
+
+### Test 4: 11th Request (Should Return 429 - Rate Limit Exceeded)
+# This request should be blocked if executed immediately after the burst above
+GET {{baseUrl}}/users
+
+### Test 5: Check Rate Limit Headers
+# Observe the X-RateLimit-* headers in the response
+GET {{baseUrl}}/users
+
+###############################################################################
+# RATE LIMITING TESTS - Token Based (Premium: 1000 req/s)
+###############################################################################
+
+### Test 6: Request with Premium Token (High Limit)
+GET {{baseUrl}}/users
+API_KEY: premium_abc123
+
+### Test 7: Multiple Requests with Premium Token
+GET {{baseUrl}}/users
+API_KEY: premium_abc123
+###
+GET {{baseUrl}}/users
+API_KEY: premium_abc123
+###
+GET {{baseUrl}}/users
+API_KEY: premium_abc123
+###
+GET {{baseUrl}}/users
+API_KEY: premium_abc123
+###
+GET {{baseUrl}}/users
+API_KEY: premium_abc123
+
+### Test 8: Check Premium Token Headers
+GET {{baseUrl}}/users
+API_KEY: premium_abc123
+
+###############################################################################
+# RATE LIMITING TESTS - Token Based (Basic: 50 req/s)
+###############################################################################
+
+### Test 9: Request with Basic Token
+GET {{baseUrl}}/users
+API_KEY: basic_xyz789
+
+### Test 10: Multiple Requests with Basic Token
+GET {{baseUrl}}/users
+API_KEY: basic_xyz789
+###
+GET {{baseUrl}}/users
+API_KEY: basic_xyz789
+###
+GET {{baseUrl}}/users
+API_KEY: basic_xyz789
+
+### Test 11: Check Basic Token Headers
+GET {{baseUrl}}/users
+API_KEY: basic_xyz789
+
+###############################################################################
+# RATE LIMITING TESTS - Token Priority Over IP
+###############################################################################
+
+### Test 12: First exhaust IP limit (10 requests)
+GET {{baseUrl}}/users
+###
+GET {{baseUrl}}/users
+###
+GET {{baseUrl}}/users
+###
+GET {{baseUrl}}/users
+###
+GET {{baseUrl}}/users
+###
+GET {{baseUrl}}/users
+###
+GET {{baseUrl}}/users
+###
+GET {{baseUrl}}/users
+###
+GET {{baseUrl}}/users
+###
+GET {{baseUrl}}/users
+
+### Test 13: IP should be blocked now (429)
+GET {{baseUrl}}/users
+
+### Test 14: But with token, should still work (token overrides IP)
+GET {{baseUrl}}/users
+API_KEY: premium_abc123
+
+###############################################################################
+# RATE LIMITING TESTS - Different Endpoints
+###############################################################################
+
+### Test 15: Rate limit applies to all endpoints
+# Try different endpoints to verify rate limiting is global
+GET {{baseUrl}}/users
+###
+GET {{baseUrl}}/projects
+###
+GET {{baseUrl}}/tasks
+###
+GET {{baseUrl}}/users
+###
+GET {{baseUrl}}/projects
+
+###############################################################################
+# RATE LIMITING TESTS - Recovery After Block
+###############################################################################
+
+### Test 16: Exceed limit
+GET {{baseUrl}}/users
+###
+GET {{baseUrl}}/users
+###
+GET {{baseUrl}}/users
+###
+GET {{baseUrl}}/users
+###
+GET {{baseUrl}}/users
+###
+GET {{baseUrl}}/users
+###
+GET {{baseUrl}}/users
+###
+GET {{baseUrl}}/users
+###
+GET {{baseUrl}}/users
+###
+GET {{baseUrl}}/users
+###
+GET {{baseUrl}}/users
+
+### Test 17: Should be blocked (429)
+GET {{baseUrl}}/users
+
+### Test 18: Wait for RATE_LIMIT_BLOCK_DURATION (default: 300s = 5 min)
+# After waiting, the counter should reset and requests should work again
+# For testing, you can temporarily set RATE_LIMIT_BLOCK_DURATION=10 in .env
+GET {{baseUrl}}/users
+
+###############################################################################
+# COMBINED TESTS - Real World Scenarios
+###############################################################################
+
+### Scenario 1: Create User, Project, and Task in sequence
+POST {{baseUrl}}/users
+Content-Type: {{contentType}}
+
+{
+  "name": "Test User",
+  "email": "test@example.com"
+}
+
+###
+POST {{baseUrl}}/projects
+Content-Type: {{contentType}}
+
+{
+  "name": "Test Project",
+  "description": "Project for testing",
+  "owner_id": "550e8400-e29b-41d4-a716-446655440000"
+}
+
+###
+POST {{baseUrl}}/tasks
+Content-Type: {{contentType}}
+
+{
+  "title": "Test Task",
+  "description": "Task for testing",
+  "project_id": "660e8400-e29b-41d4-a716-446655440000",
+  "assignee_id": "550e8400-e29b-41d4-a716-446655440000",
+  "status": "todo"
+}
+
+### Scenario 2: List all resources
+GET {{baseUrl}}/users
+###
+GET {{baseUrl}}/projects
+###
+GET {{baseUrl}}/tasks
+
+### Scenario 3: Update task status workflow
+PATCH {{baseUrl}}/tasks/770e8400-e29b-41d4-a716-446655440000/status
+Content-Type: {{contentType}}
+
+{
+  "status": "in_progress"
+}
+
+###
+PATCH {{baseUrl}}/tasks/770e8400-e29b-41d4-a716-446655440000/status
+Content-Type: {{contentType}}
+
+{
+  "status": "done"
+}
+
+###############################################################################
+# METRICS VERIFICATION
+###############################################################################
+
+### Check metrics after running tests
+# Should show increased counters for:
+# - rate_limiter_requests_total
+# - rate_limiter_allowed_total
+# - rate_limiter_blocked_total
+GET {{baseUrl}}/metrics
+
+###############################################################################
+# NOTES
+###############################################################################
+
+# Rate Limit Configuration (from .env):
+# - RATE_LIMIT_IP=10 (requests per second per IP)
+# - RATE_LIMIT_TOKEN_DEFAULT=100 (requests per second for unknown tokens)
+# - RATE_LIMIT_TOKEN_premium_abc123=1000 (premium token limit)
+# - RATE_LIMIT_TOKEN_basic_xyz789=50 (basic token limit)
+# - RATE_LIMIT_BLOCK_DURATION=300 (5 minutes block duration)
+#
+# Headers to observe:
+# - X-RateLimit-Limit: Maximum requests allowed
+# - X-RateLimit-Remaining: Requests remaining in current window
+# - X-RateLimit-Reset: Unix timestamp when the limit resets
+#
+# Response Codes:
+# - 200: Request successful
+# - 201: Resource created
+# - 204: Resource deleted
+# - 429: Rate limit exceeded
+# - 400: Bad request
+# - 404: Resource not found
+# - 500: Internal server error
+#
+# Tips:
+# - Use "Send All Requests in File" to test rate limiting quickly
+# - Observe the X-RateLimit-* headers in each response
+# - Check /metrics endpoint to see aggregated statistics
+# - For testing recovery, temporarily reduce RATE_LIMIT_BLOCK_DURATION in .env

@@ -1,0 +1,353 @@
+###############################################################################
+# Rate Limiter - Task Manager API (DEVELOPMENT)
+# Arquivo de testes HTTP para desenvolvimento (localhost:8080)
+# Inclui Redis Commander e configurações de desenvolvimento
+###############################################################################
+
+@baseUrl = http://localhost:8080
+@redisCommander = http://localhost:8081
+@contentType = application/json
+
+###############################################################################
+# DEVELOPMENT TOOLS
+###############################################################################
+
+### Open Redis Commander (Browser)
+# Open in browser: {{redisCommander}}
+# View rate limiting keys in real-time
+
+### Health Check
+GET {{baseUrl}}/health
+
+### Metrics (Development - More Verbose)
+GET {{baseUrl}}/metrics
+
+###############################################################################
+# QUICK TESTS - Development Workflow
+###############################################################################
+
+### Quick Test: Create User
+POST {{baseUrl}}/users
+Content-Type: {{contentType}}
+
+{
+  "name": "Dev User",
+  "email": "dev@localhost.com"
+}
+
+### Quick Test: List Users
+GET {{baseUrl}}/users
+
+### Quick Test: Create Project
+POST {{baseUrl}}/projects
+Content-Type: {{contentType}}
+
+{
+  "name": "Dev Project",
+  "description": "Development testing project",
+  "owner_id": "550e8400-e29b-41d4-a716-446655440000"
+}
+
+### Quick Test: Create Task
+POST {{baseUrl}}/tasks
+Content-Type: {{contentType}}
+
+{
+  "title": "Dev Task",
+  "description": "Testing task creation",
+  "project_id": "660e8400-e29b-41d4-a716-446655440000",
+  "assignee_id": "550e8400-e29b-41d4-a716-446655440000",
+  "status": "todo"
+}
+
+###############################################################################
+# RATE LIMITING - Development Tests (Shorter Block Duration)
+###############################################################################
+
+### Dev Test 1: Single Request (Check Headers)
+GET {{baseUrl}}/users
+
+### Dev Test 2: Burst of 5 Requests
+GET {{baseUrl}}/users
+###
+GET {{baseUrl}}/users
+###
+GET {{baseUrl}}/users
+###
+GET {{baseUrl}}/users
+###
+GET {{baseUrl}}/users
+
+### Dev Test 3: Reach Limit (10 requests)
+GET {{baseUrl}}/users
+###
+GET {{baseUrl}}/users
+###
+GET {{baseUrl}}/users
+###
+GET {{baseUrl}}/users
+###
+GET {{baseUrl}}/users
+
+### Dev Test 4: Should be blocked (429)
+GET {{baseUrl}}/users
+
+### Dev Test 5: Check metrics after block
+GET {{baseUrl}}/metrics
+
+###############################################################################
+# TOKEN TESTING - Development
+###############################################################################
+
+### Dev Token Test: Premium Token
+GET {{baseUrl}}/users
+API_KEY: premium_abc123
+
+### Dev Token Test: Basic Token
+GET {{baseUrl}}/users
+API_KEY: basic_xyz789
+
+### Dev Token Test: Unknown Token (uses default limit)
+GET {{baseUrl}}/users
+API_KEY: unknown_token_123
+
+### Dev Token Test: Invalid Token Format
+GET {{baseUrl}}/users
+API_KEY: 
+
+###############################################################################
+# ALGORITHM TESTING - Development
+###############################################################################
+
+### Algorithm Test: Fixed Window
+# Change RATE_LIMITER_ALGORITHM=fixed_window in .env
+# Restart API: docker-compose -f docker-compose.dev.yml restart api
+# Then run these requests and observe behavior
+GET {{baseUrl}}/users
+
+### Algorithm Test: Sliding Window
+# Change RATE_LIMITER_ALGORITHM=sliding_window in .env
+# Restart API
+GET {{baseUrl}}/users
+
+### Algorithm Test: Token Bucket
+# Change RATE_LIMITER_ALGORITHM=token_bucket in .env
+# Restart API
+GET {{baseUrl}}/users
+
+###############################################################################
+# STORAGE TESTING - Development
+###############################################################################
+
+### Storage Test: Redis (Default)
+# RATE_LIMITER_STORAGE=redis in .env
+# Check Redis Commander to see keys
+GET {{baseUrl}}/users
+
+### Storage Test: Memory
+# Change RATE_LIMITER_STORAGE=memory in .env
+# Restart API
+# Keys won't appear in Redis Commander (in-memory only)
+GET {{baseUrl}}/users
+
+###############################################################################
+# ERROR SCENARIOS - Development
+###############################################################################
+
+### Error Test: Invalid User Email
+POST {{baseUrl}}/users
+Content-Type: {{contentType}}
+
+{
+  "name": "Invalid User",
+  "email": "not-an-email"
+}
+
+### Error Test: Missing Required Fields
+POST {{baseUrl}}/users
+Content-Type: {{contentType}}
+
+{
+  "name": "No Email User"
+}
+
+### Error Test: Invalid JSON
+POST {{baseUrl}}/users
+Content-Type: {{contentType}}
+
+{
+  "name": "Bad JSON"
+  "email": "missing-comma@example.com"
+}
+
+### Error Test: Non-existent Resource
+GET {{baseUrl}}/users/00000000-0000-0000-0000-000000000000
+
+### Error Test: Invalid UUID Format
+GET {{baseUrl}}/users/invalid-uuid
+
+###############################################################################
+# CONCURRENT REQUESTS - Development
+###############################################################################
+
+### Concurrent Test: Send multiple requests simultaneously
+# Use "Send All Requests in File" or run these in parallel
+GET {{baseUrl}}/users
+###
+GET {{baseUrl}}/users
+###
+GET {{baseUrl}}/users
+###
+GET {{baseUrl}}/users
+###
+GET {{baseUrl}}/users
+###
+GET {{baseUrl}}/users
+###
+GET {{baseUrl}}/users
+###
+GET {{baseUrl}}/users
+###
+GET {{baseUrl}}/users
+###
+GET {{baseUrl}}/users
+
+###############################################################################
+# DEBUGGING - Development
+###############################################################################
+
+### Debug: Check Current Rate Limit Status
+# Look at X-RateLimit-* headers
+GET {{baseUrl}}/users
+
+### Debug: Check Metrics
+GET {{baseUrl}}/metrics
+
+### Debug: Health Check with Timestamp
+GET {{baseUrl}}/health
+
+###############################################################################
+# LOAD TESTING PREPARATION - Development
+###############################################################################
+
+### Prepare: Create Multiple Users for Testing
+POST {{baseUrl}}/users
+Content-Type: {{contentType}}
+
+{
+  "name": "Load Test User 1",
+  "email": "load1@test.com"
+}
+
+###
+POST {{baseUrl}}/users
+Content-Type: {{contentType}}
+
+{
+  "name": "Load Test User 2",
+  "email": "load2@test.com"
+}
+
+###
+POST {{baseUrl}}/users
+Content-Type: {{contentType}}
+
+{
+  "name": "Load Test User 3",
+  "email": "load3@test.com"
+}
+
+### Prepare: Create Multiple Projects
+POST {{baseUrl}}/projects
+Content-Type: {{contentType}}
+
+{
+  "name": "Load Test Project 1",
+  "description": "Project for load testing",
+  "owner_id": "550e8400-e29b-41d4-a716-446655440000"
+}
+
+###
+POST {{baseUrl}}/projects
+Content-Type: {{contentType}}
+
+{
+  "name": "Load Test Project 2",
+  "description": "Project for load testing",
+  "owner_id": "550e8400-e29b-41d4-a716-446655440000"
+}
+
+###############################################################################
+# CLEANUP - Development
+###############################################################################
+
+### Cleanup: Delete Test Users (replace IDs)
+DELETE {{baseUrl}}/users/550e8400-e29b-41d4-a716-446655440000
+
+### Cleanup: Delete Test Projects (replace IDs)
+DELETE {{baseUrl}}/projects/660e8400-e29b-41d4-a716-446655440000
+
+### Cleanup: Delete Test Tasks (replace IDs)
+DELETE {{baseUrl}}/tasks/770e8400-e29b-41d4-a716-446655440000
+
+###############################################################################
+# DEVELOPMENT NOTES
+###############################################################################
+
+# Development Environment:
+# - API: http://localhost:8080
+# - Redis Commander: http://localhost:8081
+# - Redis: localhost:6379
+#
+# Quick Commands:
+# - Start: docker-compose -f docker-compose.dev.yml up
+# - Stop: docker-compose -f docker-compose.dev.yml down
+# - Logs: docker-compose -f docker-compose.dev.yml logs -f api
+# - Restart API: docker-compose -f docker-compose.dev.yml restart api
+# - Clean: docker-compose -f docker-compose.dev.yml down -v
+#
+# Development Configuration (.env):
+# - ENV=development
+# - RATE_LIMIT_IP=10 (lower for easier testing)
+# - RATE_LIMIT_BLOCK_DURATION=10 (shorter for faster testing)
+# - RATE_LIMITER_STORAGE=redis (to see keys in Redis Commander)
+# - RATE_LIMITER_METRICS_ENABLED=true
+# - RATE_LIMITER_HEADERS_ENABLED=true
+#
+# Redis Commander Usage:
+# 1. Open http://localhost:8081 in browser
+# 2. Look for keys like:
+#    - ratelimit:ip:192.168.1.100
+#    - ratelimit:token:premium_abc123
+#    - ratelimit:ban:192.168.1.100
+# 3. Click on keys to see values and TTL
+# 4. Watch keys update in real-time as you make requests
+#
+# Debugging Tips:
+# - Check X-RateLimit-* headers in every response
+# - Monitor Redis Commander to see rate limit keys
+# - Check /metrics endpoint for aggregated stats
+# - Look at API logs: docker-compose -f docker-compose.dev.yml logs -f api
+# - For faster testing, set RATE_LIMIT_BLOCK_DURATION=10 (10 seconds)
+#
+# Testing Different Algorithms:
+# 1. Edit .env: RATE_LIMITER_ALGORITHM=fixed_window|sliding_window|token_bucket
+# 2. Restart API: docker-compose -f docker-compose.dev.yml restart api
+# 3. Run burst tests above and observe behavior differences
+#
+# Testing Different Storage:
+# 1. Edit .env: RATE_LIMITER_STORAGE=redis|memory
+# 2. Restart API
+# 3. With memory, keys won't appear in Redis Commander
+#
+# Common Development Workflows:
+# 1. Make code change
+# 2. Restart API: docker-compose -f docker-compose.dev.yml restart api
+# 3. Run quick tests above
+# 4. Check Redis Commander for state
+# 5. Check /metrics for statistics
+#
+# Hot Reload (Optional):
+# - Use Air or similar tool for automatic reload on code changes
+# - Add volume mount in docker-compose.dev.yml for source code
+# - Install Air: go install github.com/cosmtrek/air@latest
